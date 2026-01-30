@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Create Account</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Inter, Arial, sans-serif;
+  background: #ececf2;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.panel {
+  width: 420px;
+  background: #1f1f26;
+  color: white;
+  padding: 42px 36px;
+  border-radius: 18px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+}
+
+.panel h2 {
+  font-size: 1.6rem;
+  margin-bottom: 16px;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #333;
+  background: #111;
+  color: white;
+  margin-bottom: 14px;
+}
+
+button {
+  width: 100%;
+  background: #7c3aed;
+  color: white;
+  padding: 13px;
+  border-radius: 10px;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-link {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #9ca3af;
+}
+
+.login-link a {
+  color: #a855f7;
+  text-decoration: none;
+}
+</style>
+
+</head>
+<body>
+
+<div class="panel">
+
+  <h2>Create an account</h2>
+
+  <input id="email" type="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+
+  <button onclick="signupUser()">Create Account</button>
+
+  <div class="login-link">
+    Already have an account? <a href="login.html">Login</a>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDoo4IBEJeY1qf0m99fzuVFR2hKSETxziE",
+  authDomain: "reportit-71497.firebaseapp.com",
+  projectId: "reportit-71497"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+window.signupUser = function() {
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  createUserWithEmailAndPassword(auth, email, password)
+    .then(() => {
+      alert("Account created!");
+      window.location.href = "login.html";
+    })
+    .catch(error => {
+      alert(error.message);
+    });
+};
+</script>
+
+</body>
+</html>

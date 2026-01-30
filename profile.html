@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>My Profile — ReportIt</title>
+
+<style>
+    /* ================= NAVBAR ================= */
+
+.navbar {
+  max-width: 1100px;
+  margin: 12px auto;
+  padding: 12px 20px;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(14px);
+  border-radius: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+  position: sticky;
+  top: 12px;
+  z-index: 999;
+}
+
+.logo {
+  font-weight: 500;
+  letter-spacing: 1px;
+  font-size: 1.1rem;
+}
+
+.nav-links {
+  display: flex;
+  gap: 18px;
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: #444;
+  font-size: 0.95rem;
+  transition: 0.2s;
+}
+
+.nav-links a:hover {
+  color: #000;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Inter, Arial, sans-serif;
+  background: #f5f6fb;
+  margin: 0;
+  padding: 40px;
+}
+
+.profile-card {
+  max-width: 560px;
+  margin: auto;
+  background: white;
+  padding: 28px;
+  border-radius: 20px;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+}
+
+/* HEADER */
+.profile-header {
+  text-align: center;
+  margin-bottom: 22px;
+  position: relative;
+}
+
+.avatar-wrapper {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  margin: auto;
+}
+
+.avatar {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: #7c3aed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+  color: white;
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.edit-photo {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: black;
+  color: white;
+  border-radius: 50%;
+  padding: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* NAME EDIT */
+.name-input {
+  margin-top: 12px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  border: none;
+  text-align: center;
+  width: 100%;
+}
+
+.name-input:focus {
+  outline: none;
+}
+
+/* EMAIL */
+.email {
+  color: #666;
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+/* STATS */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.stat-box {
+  background: #f9f9ff;
+  padding: 16px;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.stat-box p {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+/* ACCOUNT DETAILS */
+.details {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+
+.details h3 {
+  font-size: 1.1rem;
+  margin-bottom: 12px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.95rem;
+  margin-bottom: 10px;
+  color: #444;
+}
+
+.detail-row input {
+  border: none;
+  text-align: right;
+  background: transparent;
+}
+
+.detail-row input:focus {
+  outline: none;
+  color: #111;
+}
+.logout-btn {
+  background: rgba(0,0,0,0.6);
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.logout-btn:hover {
+  transform: scale(1.05);
+  background: black;
+}
+
+</style>
+
+</head>
+<body>
+<div class="navbar">
+  <div class="logo">ReportIt</div>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+  <a href="issues.html">Issues</a>
+  <a href="report.html">Report</a>
+  <a href="dashboard.html">Dashboard</a>
+  <a href="login.html">Login</a>
+  <button id="logoutBtn" class="logout-btn">Logout</button>
+
+  </div>
+</div>
+<div class="profile-card">
+
+  <!-- HEADER -->
+  <div class="profile-header">
+
+    <div class="avatar-wrapper">
+      <div class="avatar" id="avatar">
+        👤
+      </div>
+      <label class="edit-photo">
+        ✎
+        <input type="file" hidden accept="image/*" onchange="changePhoto(event)">
+      </label>
+    </div>
+
+    <input id="userName" class="name-input" value="Citizen User">
+
+    <div id="userEmail" class="email">user@email.com</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-box">
+      <p id="score">0</p>
+      <span>Citizen Score</span>
+    </div>
+
+    <div class="stat-box">
+      <p id="reports">0</p>
+      <span>Reports Submitted</span>
+    </div>
+
+    <div class="stat-box">
+      <p id="badge">Bronze Citizen 🥉</p>
+      <span>Badge</span>
+    </div>
+
+    <div class="stat-box">
+      <p id="joined">2026</p>
+      <span>Joined</span>
+    </div>
+  </div>
+
+  <!-- ACCOUNT DETAILS -->
+  <div class="details">
+    <h3>Account Details</h3>
+
+    <div class="detail-row">
+      <span>📍 Location</span>
+      <input id="location" value="India">
+    </div>
+
+    <div class="detail-row">
+      <span>📅 Joined</span>
+      <span id="joinDate">Jan 2026</span>
+    </div>
+
+    <div class="detail-row">
+      <span>🆔 User ID</span>
+      <span>#CITIZEN-102</span>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* 🔹 Firebase Config */
+const firebaseConfig = {
+  apiKey: "AIzaSyDoo4IBEJeY1qf0m99fzuVFR2hKSETxziE",
+  authDomain: "reportit-71497.firebaseapp.com",
+  projectId: "reportit-71497"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* 🔹 Logout */
+document.getElementById("logoutBtn")?.addEventListener("click", () => {
+  signOut(auth).then(() => {
+    localStorage.clear();
+    window.location.href = "login.html";
+  });
+});
+
+/* 🔹 Load Profile */
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  document.getElementById("userEmail").innerText = user.email;
+
+  const ref = doc(db, "users", user.uid);
+  const snap = await getDoc(ref);
+
+  let data = {
+    username: "Citizen User",
+    location: "India",
+    points: 0,
+    reports: 0,
+    photo: ""
+  };
+
+  if (snap.exists()) {
+    data = snap.data();
+  } else {
+    await setDoc(ref, data);
+  }
+
+  // Fill UI
+  document.getElementById("userName").value = data.username;
+  document.getElementById("location").value = data.location;
+  document.getElementById("score").innerText = data.points;
+  document.getElementById("reports").innerText = data.reports;
+
+  // Badge
+  updateBadge(data.points);
+
+  // Photo load
+  if (data.photo) {
+    document.getElementById("avatar").innerHTML = `<img src="${data.photo}" />`;
+  }
+
+  // Save edits
+  document.getElementById("userName").addEventListener("input", () => saveProfile(user.uid));
+  document.getElementById("location").addEventListener("input", () => saveProfile(user.uid));
+});
+
+/* 🔹 Badge System */
+function updateBadge(points) {
+  let badge = "Bronze Citizen 🥉";
+  if (points >= 50) badge = "Silver Citizen 🥈";
+  if (points >= 150) badge = "Gold Citizen 🥇";
+  if (points >= 300) badge = "Platinum Citizen 💎";
+
+  document.getElementById("badge").innerText = badge;
+}
+
+/* 🔹 Save Profile */
+async function saveProfile(uid) {
+  const name = document.getElementById("userName").value;
+  const location = document.getElementById("location").value;
+  const photo = localStorage.getItem("profilePhoto") || "";
+
+  await setDoc(doc(db, "users", uid), {
+    username: name,
+    location: location,
+    photo: photo
+  }, { merge: true });
+}
+
+/* 🔹 Photo Upload */
+window.changePhoto = function(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const imgData = e.target.result;
+
+    // Show instantly
+    document.getElementById("avatar").innerHTML = `<img src="${imgData}" />`;
+
+    // Save local
+    localStorage.setItem("profilePhoto", imgData);
+
+    // Save Firestore
+    const user = auth.currentUser;
+    if (user) {
+      await setDoc(doc(db, "users", user.uid), {
+        photo: imgData
+      }, { merge: true });
+    }
+  };
+
+  reader.readAsDataURL(file);
+};
+</script>
+
+
+</body>
+</html>

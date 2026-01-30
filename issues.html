@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Public Issues — ReportIt</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+  background: linear-gradient(180deg, #f8fafc, #eef2ff);
+  color: #111;
+}
+
+/* NAVBAR */
+.navbar {
+  max-width: 1100px;
+  margin: 14px auto;
+  padding: 14px 22px;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(14px);
+  border-radius: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+  position: sticky;
+  top: 12px;
+  z-index: 999;
+}
+
+.logo {
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.nav-links a {
+  margin-left: 18px;
+  text-decoration: none;
+  color: #444;
+  font-size: 0.95rem;
+}
+
+.nav-links a:hover {
+  color: #000;
+}
+
+/* PAGE */
+.container {
+  max-width: 1100px;
+  margin: 30px auto;
+  padding: 20px;
+}
+
+.page-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.page-sub {
+  color: #555;
+  margin-bottom: 20px;
+}
+
+/* GRID */
+.issues-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 22px;
+}
+
+/* CARD */
+.issue-card {
+  background: white;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.06);
+  transition: 0.2s;
+}
+
+.issue-card:hover {
+  transform: translateY(-4px);
+}
+
+/* IMAGE */
+.issue-card img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+
+/* CONTENT */
+.issue-content {
+  padding: 16px 18px;
+}
+
+.issue-content h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.issue-content p {
+  font-size: 0.9rem;
+  color: #444;
+  margin-bottom: 8px;
+}
+
+/* META */
+.meta {
+  font-size: 0.85rem;
+  color: #666;
+  margin-bottom: 10px;
+}
+
+/* STATUS */
+.status {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.resolved {
+  background: #dcfce7;
+  color: #166534;
+}
+.search-wrapper {
+  position: relative;
+  max-width: 520px;
+  margin-bottom: 22px;
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  font-size: 0.95rem;
+  opacity: 0.6;
+}
+
+.search-bar {
+  width: 100%;
+  padding: 14px 14px 14px 38px;
+  border-radius: 14px;
+  border: 1.5px solid #444; /* light black */
+  font-size: 0.95rem;
+  background: white;
+  color: #111;
+  transition: 0.2s;
+}
+
+.search-bar:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <div class="logo">ReportIt</div>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+  <a href="issues.html">Issues</a>
+  <a href="report.html">Report</a>
+  <a href="dashboard.html">Dashboard</a>
+  <a href="login.html">Login</a>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="container">
+  <div class="page-title">📍 Public Civic Issues</div>
+  <div class="page-sub">View problems reported by citizens in your city</div>
+<div class="search-wrapper">
+  <span class="search-icon">🔍</span>
+  <input 
+    type="text" 
+    id="searchInput" 
+    placeholder="Search issues..."
+    class="search-bar"
+  >
+</div>
+
+
+  <div class="issues-grid" id="issuesGrid"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* 🔹 Firebase Config */
+const firebaseConfig = {
+   apiKey: "AIzaSyDoo4IBEJeY1qf0m99fzuVFR2hKSETxziE",
+  authDomain: "reportit-71497.firebaseapp.com",
+  projectId: "reportit-71497"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* 🔹 LOAD PUBLIC ISSUES */
+const issuesGrid = document.getElementById("issuesGrid");
+
+async function loadIssues() {
+  issuesGrid.innerHTML = "<p style='color:#777;'>Loading issues...</p>";
+
+  try {
+    const q = query(
+      collection(db, "reports"),
+      orderBy("createdAt", "desc")
+    );
+
+    const snapshot = await getDocs(q);
+
+    if (snapshot.empty) {
+      issuesGrid.innerHTML = "<p style='color:#777;'>No public issues yet.</p>";
+      return;
+    }
+
+    issuesGrid.innerHTML = "";
+
+    snapshot.forEach(doc => {
+      const issue = doc.data();
+
+      const card = document.createElement("div");
+      card.className = "issue-card";
+
+      card.innerHTML = `
+        ${issue.image ? `<img src="${issue.image}">` : ""}
+        <div class="issue-content">
+          <h3>${issue.title}</h3>
+          <p>${issue.area} • ${issue.category}</p>
+          <span class="status ${issue.status === "Resolved" ? "resolved" : "pending"}">
+            ${issue.status}
+          </span>
+        </div>
+      `;
+
+      issuesGrid.appendChild(card);
+    });
+
+  } catch (error) {
+    issuesGrid.innerHTML = "<p style='color:red;'>Error loading issues</p>";
+    console.error(error);
+  }
+}
+
+loadIssues();
+</script>
+
+
+
+</body>
+</html>

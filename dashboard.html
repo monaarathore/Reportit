@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Citizen Dashboard — ReportIt</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+  background: #f8f9fb;
+  color: #111;
+}
+
+/* NAVBAR */
+.navbar {
+  max-width: 1100px;
+  margin: 12px auto;
+  padding: 12px 20px;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(14px);
+  border-radius: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+  position: sticky;
+  top: 12px;
+  z-index: 999;
+}
+
+.logo {
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.nav-links a {
+  margin-left: 18px;
+  text-decoration: none;
+  color: #444;
+  font-size: 0.95rem;
+}
+
+.nav-links a:hover {
+  color: #000;
+}
+
+/* PROFILE MINI */
+.profile-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 10px;
+  transition: 0.2s;
+}
+
+.profile-mini:hover {
+  background: rgba(0,0,0,0.05);
+}
+
+.profile-mini img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* MAIN */
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 10px;
+}
+
+/* STATS */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.card {
+  background: white;
+  padding: 18px;
+  border-radius: 16px;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.04);
+}
+
+.card small {
+  color: #777;
+  font-size: 0.85rem;
+}
+
+.big {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+/* RECENT */
+.recent {
+  margin-top: 26px;
+}
+
+.list {
+  margin-top: 10px;
+}
+
+.list-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+}
+
+.pending { background: #fef3c7; }
+.resolved { background: #dcfce7; }
+
+/* HISTORY LINK */
+.history-link {
+  margin-top: 12px;
+  display: inline-block;
+  font-size: 0.9rem;
+  color: #6366f1;
+  text-decoration: none;
+}
+
+/* ANALYTICS GRID */
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.chart-card {
+  background: white;
+  padding: 16px;
+  border-radius: 18px;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.04);
+  text-align: center;
+}
+
+canvas {
+  max-height: 180px !important;
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <div class="logo">ReportIt</div>
+
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="issues.html">Issues</a>
+    <a href="report.html">Report</a>
+    <a href="dashboard.html">Dashboard</a>
+  </div>
+
+  <div class="profile-mini" onclick="window.location.href='profile.html'">
+    <img id="profilePhoto" src="https://i.imgur.com/6VBx3io.png">
+    <span id="userName">Citizen</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="card">
+      <small>Citizen Score</small>
+      <div id="score" class="big">0</div>
+    </div>
+
+    <div class="card">
+      <small>Reports Submitted</small>
+      <div id="reports" class="big">0</div>
+    </div>
+
+    <div class="card">
+      <small>Badge</small>
+      <div id="badge" class="big">Bronze</div>
+    </div>
+
+    <div class="card">
+      <small>Resolution Rate</small>
+      <div class="big">82%</div>
+    </div>
+  </div>
+
+  <!-- RECENT REPORTS -->
+  <div class="recent card">
+    <small>Recent Reports</small>
+    <div class="list" id="recentList"></div>
+    <a href="history.html" class="history-link">View Full History →</a>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div class="analytics-grid">
+
+    <div class="chart-card">
+      <small>Issue Types</small>
+      <canvas id="chartType"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <small>Status Split</small>
+      <canvas id="chartStatus"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <small>Reports by Area</small>
+      <canvas id="chartArea"></canvas>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- FIREBASE DASHBOARD LOGIC -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDoo4IBEJeY1qf0m99fzuVFR2hKSETxziE",
+  authDomain: "reportit-71497.firebaseapp.com",
+  projectId: "reportit-71497"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  // PROFILE NAME + PHOTO
+  document.getElementById("userName").innerText = user.email.split("@")[0];
+
+  const savedPhoto = localStorage.getItem("profilePhoto");
+  if (savedPhoto) {
+    document.getElementById("profilePhoto").src = savedPhoto;
+  }
+
+  // FETCH REPORTS
+  const q = query(
+    collection(db, "reports"),
+    where("userEmail", "==", user.email),
+    orderBy("createdAt", "desc")
+  );
+
+  const snapshot = await getDocs(q);
+  const reports = snapshot.docs.map(doc => doc.data());
+
+  const totalReports = reports.length;
+  const points = totalReports * 10;
+
+  document.getElementById("reports").innerText = totalReports;
+  document.getElementById("score").innerText = points;
+
+  // BADGE
+  let badge = "Bronze 🥉";
+  if (points >= 50) badge = "Silver 🥈";
+  if (points >= 150) badge = "Gold 🥇";
+  if (points >= 300) badge = "Platinum 💎";
+  document.getElementById("badge").innerText = badge;
+
+  // RECENT LIST
+  const recentList = document.getElementById("recentList");
+  recentList.innerHTML = "";
+
+  if (reports.length === 0) {
+    recentList.innerHTML = "<p style='color:#777'>No reports yet</p>";
+  }
+
+  reports.slice(0, 3).forEach(report => {
+    const row = document.createElement("div");
+    row.className = "list-item";
+    row.innerHTML = `
+      <span>${report.title} — ${report.area}</span>
+      <span class="badge ${report.status === "Resolved" ? "resolved" : "pending"}">
+        ${report.status}
+      </span>
+    `;
+    recentList.appendChild(row);
+  });
+
+  // ================= CHART DATA BUILD =================
+
+  let categoryCount = {};
+  let statusCount = { Resolved: 0, Pending: 0 };
+  let areaCount = {};
+
+  reports.forEach(r => {
+    categoryCount[r.category] = (categoryCount[r.category] || 0) + 1;
+    statusCount[r.status] = (statusCount[r.status] || 0) + 1;
+    areaCount[r.area] = (areaCount[r.area] || 0) + 1;
+  });
+
+  // CHART 1 — CATEGORY
+  new Chart(document.getElementById("chartType"), {
+    type: "doughnut",
+    data: {
+      labels: Object.keys(categoryCount),
+      datasets: [{
+        data: Object.values(categoryCount),
+        backgroundColor: ["#6366f1", "#22c55e", "#f59e0b", "#ef4444"]
+      }]
+    },
+    options: { cutout: "70%", plugins: { legend: { position: "bottom" } } }
+  });
+
+  // CHART 2 — STATUS
+  new Chart(document.getElementById("chartStatus"), {
+    type: "pie",
+    data: {
+      labels: Object.keys(statusCount),
+      datasets: [{
+        data: Object.values(statusCount),
+        backgroundColor: ["#22c55e", "#f59e0b"]
+      }]
+    },
+    options: { plugins: { legend: { position: "bottom" } } }
+  });
+
+  // CHART 3 — AREA
+  new Chart(document.getElementById("chartArea"), {
+    type: "bar",
+    data: {
+      labels: Object.keys(areaCount),
+      datasets: [{
+        label: "Reports",
+        data: Object.values(areaCount),
+        backgroundColor: "#6366f1",
+        borderRadius: 10
+      }]
+    },
+    options: {
+      scales: { y: { beginAtZero: true } },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+});
+</script>
+
+
+</body>
+</html>

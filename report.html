@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Report an Issue — ReportIt</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+  background: linear-gradient(180deg, #f8fafc, #eef2ff);
+  color: #111;
+}
+
+/* NAVBAR */
+.navbar {
+  max-width: 1100px;
+  margin: 14px auto;
+  padding: 16px 24px;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(16px);
+  border-radius: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+  position: sticky;
+  top: 12px;
+  z-index: 999;
+}
+
+.logo {
+  font-weight: 500;
+  letter-spacing: 1px;
+  font-size: 1.05rem;
+}
+
+.nav-links a {
+  margin-left: 20px;
+  text-decoration: none;
+  color: #444;
+  font-size: 0.96rem;
+}
+
+.nav-links a:hover {
+  color: #000;
+}
+
+/* FORM */
+.container {
+  max-width: 720px;
+  margin: 40px auto;   
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  padding: 28px;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+  border: 1px solid #eef0f5;
+}
+
+.card h2 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 18px;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  font-size: 0.95rem;
+  background: #f8fafc;
+}
+
+textarea {
+  min-height: 120px;
+  resize: none;
+}
+
+/* UPLOAD */
+.upload-box {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  border: 1.5px dashed #c7c7ff;
+  padding: 18px;
+  border-radius: 14px;
+  text-align: center;
+  cursor: pointer;
+  background: #eef2ff;
+  font-weight: 600;
+}
+
+.upload-box:hover {
+  background: #e0e7ff;
+}
+
+#imageInput {
+  display: none;
+}
+
+.preview {
+  margin-top: 14px;
+  width: 100%;
+  height: 280px;
+  object-fit: cover;
+  border-radius: 16px;
+  display: none;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+}
+
+/* BUTTON */
+button {
+  margin-top: 22px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  border: none;
+  background: linear-gradient(90deg, #4f46e5, #9333ea);
+  color: white;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <div class="logo">ReportIt</div>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="issues.html">Issues</a>
+    <a href="dashboard.html">Dashboard</a>
+  </div>
+</div>
+
+<!-- FORM -->
+<div class="container">
+  <div class="card">
+    <h2>🚨 Report a Civic Issue</h2>
+
+    <input id="title" placeholder="Issue Title (e.g., Broken Road)">
+    
+    <select id="category">
+      <option>Road</option>
+      <option>Garbage</option>
+      <option>Water</option>
+      <option>Electricity</option>
+      <option>Other</option>
+    </select>
+
+    <input id="area" placeholder="Area / Location (e.g., Sector 12)">
+
+    <label class="upload-box" for="imageInput">
+      📷 Upload Photo Proof
+    </label>
+
+    <input type="file" id="imageInput" accept="image/*">
+    <img id="preview" class="preview">
+
+    <textarea id="description" placeholder="Describe the issue in detail..."></textarea>
+
+    <button onclick="submitReport()">Submit Report</button>
+  </div>
+</div>
+
+<!-- FIREBASE REPORT SCRIPT -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* 🔹 Firebase Config */
+const firebaseConfig = {
+   apiKey: "AIzaSyDoo4IBEJeY1qf0m99fzuVFR2hKSETxziE",
+  authDomain: "reportit-71497.firebaseapp.com",
+  projectId: "reportit-71497"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let uploadedImage = "";
+
+/* 🔹 CHECK LOGIN */
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    alert("Please login first!");
+    window.location.href = "login.html";
+  } else {
+    currentUser = user;
+  }
+});
+
+/* 🔹 IMAGE PREVIEW */
+document.getElementById("imageInput").addEventListener("change", function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    uploadedImage = event.target.result;
+    const preview = document.getElementById("preview");
+    preview.src = uploadedImage;
+    preview.style.display = "block";
+  };
+  reader.readAsDataURL(file);
+});
+
+/* 🔹 SUBMIT REPORT TO FIREBASE */
+window.submitReport = async function() {
+  const title = document.getElementById("title").value.trim();
+  const category = document.getElementById("category").value;
+  const area = document.getElementById("area").value.trim();
+  const description = document.getElementById("description").value.trim();
+
+  if (!title || !area || !description) {
+    alert("Please fill all required fields");
+    return;
+  }
+
+  if (!currentUser) {
+    alert("Login required!");
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "reports"), {
+      title,
+      category,
+      area,
+      description,
+      image: uploadedImage || "",
+      status: "Pending",
+      userEmail: currentUser.email,
+      createdAt: serverTimestamp()
+    });
+
+    alert("✅ Report submitted successfully!");
+
+    // Clear form
+    document.getElementById("title").value = "";
+    document.getElementById("area").value = "";
+    document.getElementById("description").value = "";
+    document.getElementById("preview").style.display = "none";
+
+    // Redirect
+    window.location.href = "dashboard.html";
+
+  } catch (error) {
+    alert("Error saving report: " + error.message);
+  }
+};
+</script>
+
+
+</body>
+</html>
